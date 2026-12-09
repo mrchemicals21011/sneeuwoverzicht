@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sneeuwoverzicht</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Oleo+Script:wght@700&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday werkgereedschap voor een winkeleigenaar: rustig, groot, duidelijk
+   IDEA het pistebericht-bord bij de kabelbaan: donkerblauw bord, witte cijfers
+   PICTURE de kant-en-klare post zelf, groot rechts
+   COLOUR sneeuwwit, alpenblauw, rood accent van de winkel
+   TYPE Barlow Condensed (bordletters) + Barlow
+   LAYOUT laptop: stappen links, voorbeeld rechts; telefoon: voorbeeld bovenaan */
+:root{--bg:#eef3f8;--card:#fff;--ink:#0f1f33;--muted:#5a6b80;--blue:#12355b;--red:#d7263d;--line:#d5dee8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
+.rwr{height:18px;background:linear-gradient(#c8102e 0 33.3%,#fff 33.3% 66.6%,#c8102e 66.6%)}
+header{background:#5e3820;color:#fff;padding:14px max(3vw,16px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font:700 32px/1.1 "Oleo Script",Georgia,serif;color:#fff3dc;margin:0;letter-spacing:.01em}
+header p{margin:0;opacity:.85}
+main{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:20px;padding:20px max(3vw,16px);max-width:1500px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.prev{order:-1}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px}
+.card h2{font:700 22px/1.2 "Barlow Condensed",sans-serif;margin:0 0 10px}
+.card h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;font-size:16px;margin-right:8px;vertical-align:2px}
+.country{margin:10px 0 4px;font-weight:700;color:var(--muted);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font:600 15px Barlow,sans-serif;cursor:pointer;color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.seg button{flex:1 1 auto;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:10px;font:600 15px Barlow,sans-serif;cursor:pointer;min-height:44px}
+.seg button[aria-pressed=true]{border-color:var(--blue);background:#e3ecf6;color:var(--blue)}
+label{display:block;font-weight:600;font-size:14px;margin:8px 0 3px}
+input[type=text],input[type=number],input[type=date],textarea,select{width:100%;font:16px Barlow,sans-serif;padding:9px 10px;border:1.5px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+input[type=color]{width:56px;height:40px;border:1.5px solid var(--line);border-radius:8px;padding:2px;background:#fff}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}
+.man{border-top:1px solid var(--line);padding:10px 0}
+.man b{display:block}
+.man small{color:var(--muted)}
+.btn{border:0;border-radius:10px;padding:12px 18px;font:700 16px Barlow,sans-serif;cursor:pointer;min-height:48px}
+.primary{background:var(--red);color:#fff}
+.secondary{background:var(--blue);color:#fff}
+.ghost{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}
+.btn:focus-visible,.chip:focus-visible,.seg button:focus-visible{outline:3px solid #6fb7ff;outline-offset:2px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.prev{position:relative}
+.stage{background:#dfe7f0;border-radius:14px;padding:14px;display:grid;place-items:center}
+#cv{max-width:100%;max-height:72vh;height:auto;border-radius:6px;box-shadow:0 6px 24px rgba(15,31,51,.18)}
+#status{font-size:14px;color:var(--muted);min-height:1.5em;margin:6px 2px}
+#status.err{color:var(--red);font-weight:600}
+#post{min-height:190px}
+.note{font-size:13px;color:var(--muted)}
+#screen{position:fixed;inset:0;background:#000;display:none;place-items:center;z-index:10}
+#screen.on{display:grid}
+#screen canvas{width:100vw;height:100vh;object-fit:contain}
+#screen button{position:fixed;top:12px;right:12px;opacity:.15}
+#screen button:hover{opacity:1}
+</style>
+</head>
+<body>
+<header><h1>Sneeuwoverzicht</h1><p>Actuele sneeuw in de skigebieden, klaar voor Facebook, Instagram en het winkelscherm</p></header><div class="rwr"></div>
+<main>
+<section>
+  <div class="card"><h2><span>1</span>Kies skigebieden</h2>
+    <div id="areas"></div>
+    <p class="note" id="selnote"></p>
+  </div>
+  <div class="card"><h2><span>2</span>Soort post</h2>
+    <div class="seg" id="kind"></div>
+    <div id="singlePick" hidden><label for="single">Welk gebied?</label><select id="single"></select></div>
+    <label>Formaat</label>
+    <div class="seg" id="fmt"></div>
+    <label for="actie">Actie of nieuws op de afbeelding (mag leeg)</label><input type="text" id="actie" placeholder="bijv. Deze week ski's slijpen + waxen voor € 35">
+    <div class="row"><div><label for="cdl">Aftellen naar (mag leeg)</label><input type="text" id="cdl" placeholder="bijv. de krokusvakantie"></div><div><label for="cdd">Datum</label><input type="date" id="cdd"></div></div>
+  </div>
+  <div class="card"><h2><span>3</span>Officiële cijfers (mag leeg)</h2>
+    <p class="note">Zonder invulling toont de tool een weermodel-schatting van de sneeuwhoogte (met ≈). Wil je de echte cijfers van het skigebied, zoals open liften, neem ze dan over van de site van het gebied of van bergfex.</p>
+    <div id="manual"></div>
+  </div>
+  <div class="card"><h2><span>4</span>Winkel</h2>
+    <label for="shop">Naam</label><input type="text" id="shop">
+    <label for="slogan">Tekst onderaan</label><input type="text" id="slogan">
+    <label for="site">Website of adres</label><input type="text" id="site">
+    <div class="row">
+      <div><label for="c1">Hoofdkleur</label><input type="color" id="c1"></div>
+      <div><label for="c2">Accentkleur</label><input type="color" id="c2"></div>
+    </div>
+    <label for="logo">Logo (liefst wit, PNG)</label><input type="file" id="logo" accept="image/*">
+    <div class="actions"><button class="btn ghost" id="dellogo" type="button">Logo weghalen</button></div>
+    <label for="tags">Hashtags</label><input type="text" id="tags">
+  </div>
+</section>
+<section class="prev">
+  <div class="stage"><canvas id="cv" width="1080" height="1080"></canvas></div>
+  <div id="status"></div>
+  <div class="actions">
+    <button class="btn primary" id="dl" type="button">Afbeelding downloaden</button>
+    <button class="btn secondary" id="cp" type="button">Posttekst kopiëren</button>
+    <button class="btn ghost" id="rf" type="button">Gegevens verversen</button>
+    <button class="btn ghost" id="sc" type="button">Winkelscherm starten</button>
+  </div>
+  <label for="post">Posttekst (mag je aanpassen voor je kopieert)</label>
+  <textarea id="post"></textarea>
+  <p class="note">Weerdata: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0). Sneeuwhoogtes zonder eigen invulling zijn modelschattingen, geen officieel pistebericht.</p>
+</section>
+</main>
+<div id="screen"><canvas id="scv" width="1920" height="1080"></canvas><button class="btn ghost" id="scx" type="button">Stoppen (Esc)</button></div>
+<script>
+{
+/* Betaald Open-Meteo-abonnement? Zet hier de API-sleutel tussen de aanhalingstekens. */
+const OPENMETEO_KEY="";
+const OM=OPENMETEO_KEY?"https://customer-api.open-meteo.com/v1/forecast?apikey="+encodeURIComponent(OPENMETEO_KEY)+"&":"https://api.open-meteo.com/v1/forecast?";
+const AREAS=[
+["ischgl","Ischgl","AT",47.012,10.290,1400,2872],["solden","Sölden","AT",46.966,11.007,1350,3340],
+["saalbach","Saalbach Hinterglemm","AT",47.391,12.637,1003,2096],["zillertal","Zillertal Arena","AT",47.224,12.031,580,2500],
+["mayrhofen","Mayrhofen","AT",47.167,11.865,630,2500],["hintertux","Hintertuxer Gletscher","AT",47.074,11.676,1500,3250],
+["obergurgl","Obergurgl-Hochgurgl","AT",46.870,11.027,1793,3080],["serfaus","Serfaus-Fiss-Ladis","AT",47.039,10.606,1200,2828],
+["stanton","St. Anton","AT",47.129,10.268,1304,2811],["kitzbuehel","Kitzbühel","AT",47.446,12.392,800,2000],
+["kaprun","Kaprun Kitzsteinhorn","AT",47.199,12.687,768,3029],["skiwelt","SkiWelt Wilder Kaiser","AT",47.505,12.193,620,1957],
+["flachau","Flachau (Ski amadé)","AT",47.344,13.392,800,2000],["schladming","Schladming","AT",47.394,13.687,745,2015],
+["obertauern","Obertauern","AT",47.250,13.560,1630,2313],["stubai","Stubaier Gletscher","AT",46.994,11.117,1695,3210],
+["gastein","Gastein","AT",47.115,13.134,850,2686],["montafon","Silvretta Montafon","AT",47.075,9.920,700,2430],
+["alpbach","Ski Juwel Alpbachtal","AT",47.400,11.940,830,2025],["hochzillertal","Hochzillertal","AT",47.290,11.870,560,2500],
+["zugspitzarena","Tiroler Zugspitz Arena","AT",47.400,10.920,1000,2100],["nassfeld","Nassfeld","AT",46.560,13.280,610,2020],
+["valthorens","Val Thorens","FR",45.297,6.580,1800,3230],["tignes","Tignes / Val d'Isère","FR",45.468,6.906,1550,3456],
+["deuxalpes","Les Deux Alpes","FR",45.007,6.123,1300,3600],["alpedhuez","Alpe d'Huez","FR",45.092,6.070,1250,3330],
+["laplagne","La Plagne","FR",45.507,6.677,1250,3250],["lesarcs","Les Arcs","FR",45.572,6.807,1200,3226],
+["avoriaz","Avoriaz","FR",46.191,6.774,1100,2466],["chamonix","Chamonix","FR",45.924,6.870,1035,3842],
+["valgardena","Val Gardena","IT",46.558,11.757,1236,2518],["altabadia","Alta Badia","IT",46.560,11.880,1324,2778],
+["kronplatz","Kronplatz","IT",46.739,11.957,935,2275],["livigno","Livigno","IT",46.538,10.135,1816,2798],
+["campiglio","Madonna di Campiglio","IT",46.229,10.826,850,2504],["cervinia","Cervinia","IT",45.933,7.630,2050,3480],
+["zermatt","Zermatt","CH",46.020,7.749,1620,3883],["saasfee","Saas-Fee","CH",46.108,7.928,1800,3600],
+["verbier","Verbier","CH",46.096,7.228,821,3330],["laax","Laax","CH",46.807,9.258,1100,3018],
+["davos","Davos Klosters","CH",46.800,9.840,810,2844],["stmoritz","St. Moritz","CH",46.497,9.838,1720,3303],
+["winterberg","Winterberg","DE",51.195,8.533,672,841],["garmisch","Garmisch-Partenkirchen","DE",47.440,11.060,700,2720],
+["grandvalira","Grandvalira","AD",42.540,1.730,1710,2640],["trysil","Trysil","NO",61.310,12.260,415,1132],
+["are","Åre","SE",63.400,13.080,380,1274],["spindl","Špindlerův Mlýn","CZ",50.725,15.610,715,1310],["kranjska","Kranjska Gora","SI",46.485,13.785,810,1295]
+].map(([id,name,cc,lat,lon,bottom,top])=>({id,name,cc,lat,lon,bottom,top}));
+const CN={AT:"Oostenrijk",FR:"Frankrijk",IT:"Italië",CH:"Zwitserland",DE:"Duitsland",AD:"Andorra",NO:"Noorwegen",SE:"Zweden",CZ:"Tsjechië",SI:"Slovenië"};
+const FLAG={AT:"🇦🇹",FR:"🇫🇷",IT:"🇮🇹",CH:"🇨🇭",DE:"🇩🇪",AD:"🇦🇩",NO:"🇳🇴",SE:"🇸🇪",CZ:"🇨🇿",SI:"🇸🇮"};
+const FMTS=[["sq","Vierkant (FB/Insta)",1080,1080],["pt","Staand (Insta)",1080,1350],["st","Story",1080,1920],["ls","Liggend (scherm)",1920,1080]];
+const KINDS=[["ov","Dagupdate"],["wk","Weekupdate"],["mo","Maandupdate"],["pa","Poederalarm"],["one","Eén gebied uitgelicht"]];
+const KCOL={ov:[["Sneeuw berg","depth"],["Vers (48 u)","fresh"],["Komende 7 dagen","next"]],wk:[["Sneeuw berg","depth"],["Vers 7 dgn","p7"],["Verschil","d7"],["Komende week","next"]],mo:[["Sneeuw berg","depth"],["Vers 30 dgn","p30"],["Verschil","d30"],["Komende week","next"]],pa:[["Sneeuw berg","depth"],["Vers (48 u)","fresh"],["Komende 7 dagen","next"]]};
+const FW="https://www.foto-webcam.eu/webcam/",CAMS={solden:FW+"hackelhuette/current/1920.jpg",kitzbuehel:FW+"zielhaus-hahnenkamm/current/1920.jpg",mayrhofen:FW+"mayrhofen/current/1920.jpg",stanton:FW+"st-anton/current/1920.jpg",hochzillertal:FW+"das-kaltenbach/current/1920.jpg"};
+const camUrl=id=>{const m=manual[id];return (m&&m.cam!==undefined?m.cam:CAMS[id]||"").trim()};
+const camCache={};
+function cam(id){const u=camUrl(id);if(!/^https:\/\//.test(u))return null;let e=camCache[id];
+  if(!e||e.u!==u||Date.now()-e.at>10*60e3){const img=new Image();const ne={u,at:Date.now(),img:e&&e.u===u?e.img:null,ok:e&&e.u===u?e.ok:false};camCache[id]=ne;img.onload=()=>{ne.img=img;ne.ok=true};img.onerror=()=>{};img.src=u+(u.includes("?")?"&":"?")+"t="+Date.now();e=ne}
+  return e.ok?e.img:null}
+const KTITLE={ov:"Sneeuwupdate",wk:"Weekupdate",mo:"Maandupdate",pa:"Poederalarm!"};
+const DAYS=["zo","ma","di","wo","do","vr","za"],MONTHS=["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem("sneeuw_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("sneeuw_"+k,JSON.stringify(v))}catch(e){}}};
+const S=Object.assign({sel:["ischgl","solden","saalbach","mayrhofen","stanton","valthorens","valgardena","zermatt"],kind:"ov",fmt:"sq",single:"ischgl",shop:"Peters Wintersport",slogan:"Alles voor jouw ultieme wintersportervaring",site:"peterswintersport.nl · Houtakker 6a, Bemmel",c1:"#12355b",c2:"#d7263d",actie:"",cdl:"",cdd:"",tags:"#wintersport #sneeuwupdate #skiën #oostenrijk #peterswintersport"},store.get("settings",{}));
+let manual=store.get("manual",{}),logoImg=null,data={},loading=false;
+const save=()=>store.set("settings",S);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const status=(t,err)=>{$("status").textContent=t;$("status").className=err?"err":""};
+function loadLogo(src){if(!src){logoImg=null;draw();return}const i=new Image();i.onload=()=>{logoImg=i;draw()};i.src=src}
+
+/* ---------- controls ---------- */
+function renderAreas(){
+  $("areas").innerHTML=Object.keys(CN).map(cc=>`<div class="country">${CN[cc]}</div><div class="chips">${AREAS.filter(a=>a.cc===cc).map(a=>`<button type="button" class="chip" data-id="${a.id}" aria-pressed="${S.sel.includes(a.id)}">${esc(a.name)}</button>`).join("")}</div>`).join("");
+  $("selnote").textContent=S.sel.length?`${S.sel.length} gekozen. Een overzicht past het best met 4 tot 8 gebieden.`:"Kies minstens één gebied.";
+  $("single").innerHTML=AREAS.map(a=>`<option value="${a.id}"${a.id===S.single?" selected":""}>${esc(a.name)}</option>`).join("");
+}
+function renderSeg(el,list,key){el.innerHTML=list.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${S[key]===v}">${t}</button>`).join("")}
+function renderManual(){
+  const ids=S.kind==="one"?[S.single]:S.sel;
+  $("manual").innerHTML=ids.map(id=>{const a=AREAS.find(x=>x.id===id),m=manual[id]||{};
+    return `<div class="man"><b>${esc(a.name)}</b><small>${m.date?"Ingevuld op "+esc(m.date):"Nog niet ingevuld"} · <a href="https://www.bergfex.com/" target="_blank" rel="noopener">bergfex</a></small>
+    <div class="row"><div><label>Sneeuw berg (cm)</label><input type="number" min="0" data-id="${id}" data-f="top" value="${m.top??""}"></div>
+    <div><label>Sneeuw dal (cm)</label><input type="number" min="0" data-id="${id}" data-f="bot" value="${m.bot??""}"></div>
+    <div><label>Liften open</label><input type="text" placeholder="bijv. 38/45" data-id="${id}" data-f="lifts" value="${esc(m.lifts??"")}"></div></div>
+    <label>Webcam-afbeelding voor het winkelscherm (link naar .jpg, mag leeg)</label><input type="text" placeholder="https://…/webcam.jpg" data-id="${id}" data-f="cam" value="${esc(camUrl(id))}"></div>`}).join("")||'<p class="note">Kies eerst een gebied.</p>';
+}
+function renderAll(){renderAreas();renderSeg($("kind"),KINDS,"kind");renderSeg($("fmt"),FMTS,"fmt");$("singlePick").hidden=S.kind!=="one";renderManual()}
+$("areas").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;const id=b.dataset.id;S.sel=S.sel.includes(id)?S.sel.filter(x=>x!==id):[...S.sel,id];if(!S.sel.includes(S.single)&&S.sel.length)S.single=S.sel[0];save();renderAll();refresh()});
+$("kind").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.kind=b.dataset.v;save();renderAll();refresh()});
+$("fmt").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.fmt=b.dataset.v;save();renderAll();draw()});
+$("single").addEventListener("change",e=>{S.single=e.target.value;save();renderManual();refresh()});
+$("manual").addEventListener("input",e=>{const i=e.target;if(!i.dataset.id)return;const m=manual[i.dataset.id]=manual[i.dataset.id]||{};m[i.dataset.f]=i.value.trim();const d=new Date();m.date=`${d.getDate()} ${MONTHS[d.getMonth()]}`;store.set("manual",manual);draw()});
+for(const k of ["shop","slogan","site","c1","c2","tags","actie","cdl","cdd"]){$(k).value=S[k];$(k).addEventListener("input",e=>{S[k]=e.target.value;save();draw()})}
+$("logo").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const c=document.createElement("canvas"),i=new Image();i.onload=()=>{const sc=Math.min(1,500/i.width,300/i.height);c.width=i.width*sc;c.height=i.height*sc;c.getContext("2d").drawImage(i,0,0,c.width,c.height);const url=c.toDataURL("image/png");store.set("logo",url);loadLogo(url)};i.src=r.result};r.readAsDataURL(f)});
+$("dellogo").addEventListener("click",()=>{store.set("logo",null);$("logo").value="";loadLogo(null)});
+
+/* ---------- data ---------- */
+async function fetchAreas(list){
+  const pts=[];list.forEach(a=>{pts.push([a.lat,a.lon,a.top]);pts.push([a.lat,a.lon,a.bottom])});
+  const q=i=>pts.map(p=>p[i]).join(",");
+  const url=`${OM}latitude=${q(0)}&longitude=${q(1)}&elevation=${q(2)}&hourly=snow_depth,snowfall&daily=snowfall_sum,temperature_2m_max,temperature_2m_min,weather_code&past_days=31&forecast_days=7&timezone=auto`;
+  const r=await fetch(url);if(!r.ok)throw new Error("HTTP "+r.status);
+  let j=await r.json();if(!Array.isArray(j))j=[j];
+  list.forEach((a,n)=>{const T=j[2*n],B=j[2*n+1];
+    const now=new Date(Date.now()+T.utc_offset_seconds*1000).toISOString().slice(0,13);
+    let i=T.hourly.time.findIndex(t=>t.slice(0,13)===now);if(i<0)i=T.hourly.time.length-1;
+    let sd=null;for(let k=i;k>=0&&sd==null;k--)sd=T.hourly.snow_depth[k];
+    sd=sd==null?null:Math.round(sd*100);if(sd!=null&&sd>600)sd=null;
+    const sum=(arr,f,t)=>arr.slice(Math.max(0,f),t).reduce((s,v)=>s+(v||0),0);
+    const t0=T.daily.time.length-7,days=T.daily.time.slice(t0).map((t,k)=>({t,snow:T.daily.snowfall_sum[k+t0]||0,hi:T.daily.temperature_2m_max[k+t0],lo:T.daily.temperature_2m_min[k+t0],code:T.daily.weather_code[k+t0],bhi:B.daily.temperature_2m_max[k+t0]}));
+    const at=j=>{for(let k=j;k>=0;k--)if(T.hourly.snow_depth[k]!=null)return Math.round(T.hourly.snow_depth[k]*100);return null};
+    const dd=j=>{const o=at(j),nw=at(i);return j<0||o==null||nw==null||nw>600||o>600?null:nw-o};
+    data[a.id]={at:Date.now(),depth:sd,fresh:Math.round(sum(T.hourly.snowfall,i-47,i+1)),next:Math.round(sum(T.hourly.snowfall,i+1,T.hourly.snowfall.length)),p7:Math.round(sum(T.hourly.snowfall,i-167,i+1)),p30:Math.round(sum(T.hourly.snowfall,i-719,i+1)),d7:dd(i-168),d30:dd(i-720),days};
+  });
+}
+async function refresh(force){
+  const ids=S.kind==="one"?[S.single]:S.sel;
+  const need=AREAS.filter(a=>ids.includes(a.id)&&(force||!data[a.id]||Date.now()-data[a.id].at>30*60e3));
+  if(need.length){loading=true;status("Sneeuwdata ophalen…");draw();
+    try{for(let k=0;k<need.length;k+=20)await fetchAreas(need.slice(k,k+20));status("Bijgewerkt om "+new Date().toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"}))}
+    catch(e){status("Ophalen lukte niet ("+e.message+"). Controleer de internetverbinding en klik op Gegevens verversen.",true)}
+    loading=false}
+  draw();
+}
+$("rf").addEventListener("click",()=>refresh(true));
+
+/* ---------- values ---------- */
+function vals(a){const d=data[a.id],m=manual[a.id]||{};const off=m.top!==undefined&&m.top!=="";
+  return{a,d,depth:off?+m.top:d?.depth,est:!off,bot:m.bot!==undefined&&m.bot!==""?+m.bot:null,lifts:m.lifts||"",fresh:d?.fresh,next:d?.next,p7:d?.p7,p30:d?.p30,d7:d?.d7,d30:d?.d30,days:d?.days||[]}}
+const plus=n=>n==null?"–":(n>0?"+":n<0?"−":"")+Math.abs(n)+" cm";
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return `${d.getDate()} ${MONTHS[d.getMonth()]}`};
+function weekNr(){const d=new Date(Date.UTC(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()));const day=d.getUTCDay()||7;d.setUTCDate(d.getUTCDate()+4-day);const y=new Date(Date.UTC(d.getUTCFullYear(),0,1));return Math.ceil(((d-y)/864e5+1)/7)}
+function countdown(){if(!S.cdl||!S.cdd)return"";const [y,m,d]=S.cdd.split("-").map(Number),t=new Date(y,m-1,d),n=new Date(),today=new Date(n.getFullYear(),n.getMonth(),n.getDate()),k=Math.round((t-today)/864e5);return k>1?`Nog ${k} nachtjes slapen tot ${S.cdl}!`:k===1?`Morgen begint ${S.cdl}!`:k===0?`Vandaag begint ${S.cdl}!`:""}
+function subFor(k){return k==="wk"?`week ${weekNr()} · ${ago(7)} t/m ${ago(0)}`:k==="mo"?`${ago(30)} t/m ${ago(0)}`:dateStr()}
+const cm=(v,est)=>v==null?"–":(est?"≈":"")+v+" cm";
+function dateStr(){const d=new Date();return `${["zondag","maandag","dinsdag","woensdag","donderdag","vrijdag","zaterdag"][d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`}
+
+/* ---------- drawing ---------- */
+const F=(w,s)=>`${w} ${s}px "Barlow Condensed","Arial Narrow",sans-serif`;
+const TF=s=>`700 ${s}px "Oleo Script",Georgia,serif`;
+const INK="#3b2314",SUB="#8a6a52",BLUE="#1f6fb2",CREAM="#fbf4e6";
+function rng(seed){let s=seed;return()=>(s=s*16807%2147483647)/2147483647}
+function flag(c,x,y,w,cc){const h=w*.66;c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
+  const hz=(cols)=>cols.forEach((k,i)=>{c.fillStyle=k;c.fillRect(x,y+i*h/cols.length,w,h/cols.length+1)}),vt=(cols)=>cols.forEach((k,i)=>{c.fillStyle=k;c.fillRect(x+i*w/3,y,w/3+1,h)});
+  if(cc==="AT")hz(["#c8102e","#fff","#c8102e"]);else if(cc==="DE")hz(["#111","#dd0000","#ffce00"]);else if(cc==="FR")vt(["#0055a4","#fff","#ef4135"]);else if(cc==="IT")vt(["#009246","#fff","#ce2b37"]);else if(cc==="AD")vt(["#10069f","#fedd00","#d50032"]);else if(cc==="SI")hz(["#fff","#0057b8","#ed1c24"]);
+  else if(cc==="NO"||cc==="SE"){const [bg,cr,inn]=cc==="NO"?["#ba0c2f","#fff","#00205b"]:["#006aa7","#fecc02",null];c.fillStyle=bg;c.fillRect(x,y,w,h);c.fillStyle=cr;c.fillRect(x+w*.28,y,w*.2,h);c.fillRect(x,y+h*.4,w,h*.2);if(inn){c.fillStyle=inn;c.fillRect(x+w*.33,y,w*.1,h);c.fillRect(x,y+h*.45,w,h*.1)}}
+  else if(cc==="CZ"){hz(["#fff","#d7141a"]);c.fillStyle="#11457e";c.beginPath();c.moveTo(x,y);c.lineTo(x+w*.5,y+h/2);c.lineTo(x,y+h);c.fill()}
+  else{c.fillStyle="#d52b1e";c.fillRect(x,y,w,h);c.fillStyle="#fff";c.fillRect(x+w*.42,y+h*.18,w*.16,h*.64);c.fillRect(x+w*.29,y+h*.4,w*.42,h*.2)}
+  c.restore();c.strokeStyle="rgba(59,35,20,.25)";c.lineWidth=1;c.strokeRect(x,y,w,h)}
+function icon(c,x,y,s,code){
+  c.save();c.translate(x,y);const sun=code<=2,cloud=code>=2,snow=(code>=71&&code<=77)||code>=85&&code<=86,rain=(code>=51&&code<=67)||(code>=80&&code<=82)||code>=95;
+  if(sun){c.fillStyle="#ffc93c";c.beginPath();c.arc(cloud?-s*.15:0,cloud?-s*.15:0,s*.28,0,7);c.fill()}
+  if(cloud){c.fillStyle="#aebdcf";c.beginPath();c.arc(-s*.15,s*.05,s*.22,0,7);c.arc(s*.12,-s*.02,s*.27,0,7);c.arc(s*.3,s*.12,s*.17,0,7);c.rect(-s*.37,s*.05,s*.67,s*.24);c.fill()}
+  if(snow){c.strokeStyle="#2f7fc4";c.lineWidth=s*.05;c.lineCap="round";for(const dx of [-.2,.05,.3])for(let k=0;k<3;k++){const a=k*Math.PI/3;c.beginPath();c.moveTo(dx*s-Math.cos(a)*s*.08,s*.45-Math.sin(a)*s*.08);c.lineTo(dx*s+Math.cos(a)*s*.08,s*.45+Math.sin(a)*s*.08);c.stroke()}}
+  if(rain){c.strokeStyle="#4a90d9";c.lineWidth=s*.05;c.lineCap="round";for(const dx of [-.2,.05,.3]){c.beginPath();c.moveTo(dx*s,s*.38);c.lineTo(dx*s-s*.05,s*.52);c.stroke()}}
+  c.restore();
+}
+function fit(c,t,max,w){let s=max;c.font=F(w,s);while(c.measureText(t).width>arguments[4]&&s>12){s-=2;c.font=F(w,s)}return s}
+function chalet(c,x,base,u){
+  const cw=230*u,bh=120*u,top=base-bh;
+  c.fillStyle="#5e3820";c.beginPath();c.moveTo(x+cw*.72,top-70*u);c.lineTo(x+cw*.72,top-120*u);c.lineTo(x+cw*.84,top-120*u);c.lineTo(x+cw*.84,top-40*u);c.fill();
+  c.fillStyle="rgba(255,255,255,.35)";[[.78,-140,14],[.82,-168,18],[.9,-200,22]].forEach(([dx,dy,r])=>{c.beginPath();c.arc(x+cw*dx,top+dy*u,r*u,0,7);c.fill()});
+  c.fillStyle="#7a4a2b";c.fillRect(x,top,cw,bh);
+  c.strokeStyle="#5e3820";c.lineWidth=2*u;for(let y=top+16*u;y<base;y+=16*u){c.beginPath();c.moveTo(x,y);c.lineTo(x+cw,y);c.stroke()}
+  c.fillStyle="#4a2a17";c.beginPath();c.moveTo(x-30*u,top+8*u);c.lineTo(x+cw/2,top-92*u);c.lineTo(x+cw+30*u,top+8*u);c.closePath();c.fill();
+  c.strokeStyle="#fff";c.lineWidth=18*u;c.lineJoin="round";c.lineCap="round";c.beginPath();c.moveTo(x-32*u,top+2*u);c.lineTo(x+cw/2,top-98*u);c.lineTo(x+cw+32*u,top+2*u);c.stroke();
+  const win=(wx,wy)=>{c.save();c.shadowColor="#ffb347";c.shadowBlur=36*u;c.fillStyle="#ffd27a";c.fillRect(wx,wy,42*u,46*u);c.restore();
+    c.strokeStyle="#4a2a17";c.lineWidth=4*u;c.strokeRect(wx,wy,42*u,46*u);c.beginPath();c.moveTo(wx+21*u,wy);c.lineTo(wx+21*u,wy+46*u);c.moveTo(wx,wy+23*u);c.lineTo(wx+42*u,wy+23*u);c.stroke();
+    c.fillStyle="#c8102e";c.fillRect(wx-14*u,wy,12*u,46*u);c.fillRect(wx+44*u,wy,12*u,46*u)};
+  win(x+30*u,top+24*u);win(x+cw-72*u,top+24*u);
+  c.fillStyle="#4a2a17";c.fillRect(x+cw/2-22*u,base-70*u,44*u,70*u);c.fillStyle="#ffd27a";c.beginPath();c.arc(x+cw/2,top-38*u,12*u,0,7);c.fill();
+}
+function scene(c,W,hh,u){
+  const g=c.createLinearGradient(0,0,0,hh);g.addColorStop(0,S.c1);g.addColorStop(.7,shade(S.c1,.3));g.addColorStop(1,"#f0c48e");c.fillStyle=g;c.fillRect(0,0,W,hh);
+  const r=rng(11);c.fillStyle="rgba(255,255,255,.75)";for(let k=0;k<Math.round(W/12);k++){c.beginPath();c.arc(r()*W,r()*hh*.8,(1+r()*3)*u,0,7);c.fill()}
+  const base=hh*.9;
+  c.fillStyle="rgba(225,232,245,.6)";c.beginPath();c.moveTo(0,base);[[0,.6],[.1,.46],[.2,.56],[.33,.36],[.46,.54],[.6,.4],[.74,.55],[.88,.42],[1,.52]].forEach(([x,y])=>c.lineTo(x*W,y*hh));c.lineTo(W,base);c.fill();
+  for(const [px,py,w] of [[.22,.46,.2],[.52,.38,.22],[.84,.5,.18]]){const X=px*W,Y=py*hh,Wd=w*W;
+    c.fillStyle="#f7f9fc";c.beginPath();c.moveTo(X-Wd,base);c.lineTo(X,Y);c.lineTo(X+Wd,base);c.fill();
+    c.fillStyle="#c5d3e6";c.beginPath();c.moveTo(X,Y);c.lineTo(X+Wd,base);c.lineTo(X+Wd*.1,base);c.lineTo(X+Wd*.05,Y+(base-Y)*.4);c.fill()}
+  chalet(c,W-300*u,hh*.93,u);
+  c.fillStyle="#fff";c.beginPath();c.moveTo(0,hh);c.lineTo(0,hh*.86);c.quadraticCurveTo(W*.45,hh*.8,W,hh*.9);c.lineTo(W,hh);c.fill();
+}
+function fitT(c,t,max,wmax){let s=max;c.font=TF(s);while(c.measureText(t).width>wmax&&s>20){s-=2;c.font=TF(s)}}
+function frame(c,W,H,title,sub){
+  const u=Math.min(W,H)/1080,land=W>H,hh=(land?340:H>W*1.4?600:H>W?440:380)*u;
+  c.fillStyle=CREAM;c.fillRect(0,0,W,H);scene(c,W,hh,u);
+  c.save();c.shadowColor="rgba(0,0,0,.35)";c.shadowBlur=14*u;c.fillStyle="#fff";fitT(c,title,110*u,W-420*u);c.fillText(title,60*u,(land?125:145)*u);
+  c.font=F(600,38*u);c.fillText(sub,64*u,(land?180:200)*u);const cd=countdown();if(cd){c.fillStyle="#ffe2a8";c.font=F(700,34*u);c.fillText(cd,64*u,(land?226:248)*u)}c.restore();
+  if(S.actie){c.save();c.font=F(700,36*u);const aw=Math.min(c.measureText(S.actie).width,W-480*u)+44*u,ay=hh-(land?62:74)*u;c.translate(56*u,ay);c.rotate(-.025);c.shadowColor="rgba(0,0,0,.25)";c.shadowBlur=10*u;c.fillStyle=S.c2;c.fillRect(0,-8*u,aw,58*u);c.shadowBlur=0;c.fillStyle="#fff";fit(c,S.actie,36*u,700,aw-44*u);c.fillText(S.actie,22*u,34*u);c.restore()}
+  [S.c2,"#fff",S.c2].forEach((k,i)=>{c.fillStyle=k;c.fillRect(0,hh+i*12*u,W,12*u)});
+  const fh=140*u,fy=H-fh,wg=c.createLinearGradient(0,fy,0,H);wg.addColorStop(0,"#7a4a2b");wg.addColorStop(1,"#5a3420");c.fillStyle=wg;c.fillRect(0,fy,W,fh);
+  c.strokeStyle="rgba(40,20,8,.45)";c.lineWidth=3*u;for(let k=1;k<3;k++){c.beginPath();c.moveTo(0,fy+k*fh/3);c.lineTo(W,fy+k*fh/3);c.stroke()}
+  const r=rng(5);c.strokeStyle="rgba(255,220,170,.12)";c.lineWidth=2*u;for(let k=0;k<40;k++){const gx=r()*W,gy=fy+r()*fh,gl=(60+r()*160)*u;c.beginPath();c.moveTo(gx,gy);c.quadraticCurveTo(gx+gl/2,gy+(r()-.5)*8*u,gx+gl,gy);c.stroke()}
+  let x=60*u;if(logoImg){const lh=fh*.6,lw=logoImg.width*lh/logoImg.height;c.drawImage(logoImg,x,fy+(fh-lh)/2,lw,lh);x+=lw+30*u}
+  c.fillStyle="#fff3dc";c.font=TF(50*u);c.fillText(S.shop,x,fy+62*u);c.font=F(500,30*u);c.fillText(S.slogan,x,fy+102*u);
+  c.textAlign="right";c.font=F(600,28*u);c.fillText(S.site,W-60*u,fy+62*u);c.fillStyle="rgba(255,243,220,.7)";c.font=F(500,20*u);c.fillText("Weerdata: Open-Meteo.com · ≈ = modelschatting",W-60*u,fy+102*u);c.textAlign="left";
+  return{u,top:hh+36*u+26*u,bottom:fy-24*u};
+}
+function shade(hex,p){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.round(p<0?v*(1+p):v+(255-v)*p);return `rgb(${f(r)},${f(g)},${f(b)})`}
+function drawOverview(c,W,H,kind){
+  let list=S.sel.map(id=>AREAS.find(a=>a.id===id)).slice(0,10).map(vals);if(kind==="pa")list=list.sort((a,b)=>(b.next??-1)-(a.next??-1));
+  const {u,top,bottom:b0}=frame(c,W,H,KTITLE[kind],subFor(kind)),key=kind==="wk"?"p7":kind==="mo"?"p30":kind==="pa"?"next":null,best=key?list.filter(v=>v[key]>0).sort((a,b)=>b[key]-a[key])[0]:null,bottom=best?b0-70*u:b0;
+  if(!list.length){c.fillStyle=INK;c.font=F(600,40*u);c.fillText("Kies links een of meer skigebieden",60*u,top+80*u);return}
+  const L=60*u,R=W-60*u,showL=list.some(v=>v.lifts),land=W>H;
+  const cols=KCOL[kind].map(([t,f])=>({t,f,w:.2}));if(showL)cols.push({t:"Liften",f:"lifts",w:.14});
+  const tw=cols.reduce((s,k)=>s+k.w,0),k0=(R-L)/tw*(land?.62:.66);let x=R;for(let k=cols.length-1;k>=0;k--){cols[k].x=x;x-=cols[k].w*k0}
+  const nameW=x-L-10*u;
+  c.fillStyle=SUB;c.textAlign="right";cols.forEach(k=>{fit(c,k.t,26*u,600,k.w*k0-10*u);c.fillText(k.t,k.x,top+14*u)});c.textAlign="left";
+  const rh=Math.min((H>W*1.4?190:126)*u,(bottom-top-30*u)/list.length),fs=Math.min(52*u,rh*.46,.2*k0*.36);
+  list.forEach((v,n)=>{const y=top+30*u+n*rh,mid=y+rh/2+fs*.35;
+    if(n%2===0){c.fillStyle="rgba(122,74,43,.07)";c.fillRect(L-16*u,y,R-L+32*u,rh)}
+    c.strokeStyle="rgba(122,74,43,.35)";c.setLineDash([3*u,6*u]);c.lineWidth=2*u;c.beginPath();c.moveTo(L-16*u,y+rh);c.lineTo(R+16*u,y+rh);c.stroke();c.setLineDash([]);
+    flag(c,L,y+rh/2-15*u,46*u,v.a.cc);
+    c.fillStyle=INK;fit(c,v.a.name,fs,700,nameW-70*u);c.fillText(v.a.name,L+66*u,mid);
+    c.textAlign="right";c.font=F(800,fs);
+    cols.forEach(k=>{const n=v[k.f];if(k.f==="depth"){c.fillStyle=INK;c.fillText(cm(v.depth,v.est),k.x,mid)}else if(k.f==="lifts"){c.fillStyle=INK;c.fillText(v.lifts||"–",k.x,mid)}else{c.fillStyle=n>0?BLUE:SUB;c.fillText(plus(n),k.x,mid)}});
+    c.textAlign="left"});
+  if(best){const y=b0-14*u;c.fillStyle=S.c2;c.font=F(700,36*u);const t=kind==="pa"?`Meeste sneeuw op komst: ${best.a.name} (${plus(best[key])} in 7 dagen)`:`Meeste sneeuw ${kind==="wk"?"deze week":"deze maand"}: ${best.a.name} (${plus(best[key])})`;fit(c,t,36*u,700,R-L);c.fillText(t,L,y)}
+  if(loading){c.fillStyle=SUB;c.font=F(500,30*u);c.fillText("Gegevens laden…",L,bottom)}
+}
+function drawSingle(c,W,H,id){
+  const a=AREAS.find(x=>x.id===id),v=vals(a);
+  const {u,top,bottom}=frame(c,W,H,a.name,`${CN[a.cc]} · ${a.bottom}–${a.top} m · ${dateStr()}`);
+  const land=W>H,L=60*u,R=W-60*u;
+  const half=land?(R-L)*.42:R-L,statsH=land?bottom-top:(bottom-top)*.5,big=land?Math.min(260*u,statsH*.4):Math.min(190*u,(bottom-top)*.3);
+  c.fillStyle=SUB;c.font=F(600,32*u);c.fillText("Sneeuwhoogte berg",L,top+20*u);
+  const num=cm(v.depth,v.est).replace(" cm","");c.fillStyle=INK;c.font=F(800,big*1.1);c.fillText(num,L-6*u,top+20*u+big);
+  const tw=c.measureText(num).width;c.font=F(700,56*u);c.fillText("cm",L+tw+6*u,top+20*u+big);
+  const facts=[["Vers (48 u)",v.fresh==null?"–":"+"+v.fresh+" cm"],["Komende 7 dagen",v.next==null?"–":"+"+v.next+" cm"]];
+  if(v.bot!=null)facts.push(["Sneeuw dal",v.bot+" cm"]);if(v.lifts)facts.push(["Liften open",v.lifts]);
+  const fy=land?top+20*u+big+60*u:top-4*u,fw=land?half/2:(R-L)*.25;
+  facts.forEach((f,k)=>{const col=k%2,row=Math.floor(k/2),x=(land?L:L+(R-L)*.5)+col*fw,y=fy+row*(land?120:104)*u;
+    c.fillStyle=SUB;c.font=F(600,28*u);c.fillText(f[0],x,y+20*u);c.fillStyle=k<2?BLUE:INK;c.font=F(800,56*u);c.fillText(f[1],x,y+76*u)});
+  const cx=land?L+half+60*u:L,cy=land?top:Math.max(top+big+60*u,fy+(facts.length>2?208:104)*u+10*u),cw=land?R-cx:R-L,ch=land?bottom-top:bottom-cy;
+  c.fillStyle="rgba(122,74,43,.08)";c.fillRect(cx,cy,cw,ch);
+  c.fillStyle=INK;c.font=F(700,32*u);c.fillText("Verse sneeuw per dag (berg)",cx+24*u,cy+44*u);
+  const days=v.days,mx=Math.max(10,...days.map(d=>d.snow)),bw=(cw-48*u)/7,base=cy+ch-108*u,bt=cy+96*u;
+  days.forEach((d,k)=>{const x=cx+24*u+k*bw,bh=(base-bt)*d.snow/mx,dt=new Date(d.t+"T12:00");
+    c.fillStyle="#7fb8e3";c.fillRect(x+bw*.2,base-bh,bw*.6,Math.max(bh,3*u));
+    c.fillStyle=INK;c.textAlign="center";c.font=F(700,30*u);c.fillText(Math.round(d.snow)+"",x+bw/2,base-bh-12*u);
+    c.font=F(700,28*u);c.fillText(k===0?"vandaag":DAYS[dt.getDay()],x+bw/2,base+36*u);
+    c.font=F(500,24*u);c.fillStyle=SUB;c.fillText(Math.round(d.hi)+"°",x+bw/2,base+64*u);
+    icon(c,x+bw/2,base+90*u,Math.min(bw*.5,40*u),d.code);c.textAlign="left"});
+  if(!days.length){c.fillStyle=SUB;c.font=F(500,30*u);c.fillText(loading?"Gegevens laden…":"Geen verwachting beschikbaar",cx+24*u,cy+ch/2)}
+}
+function render(cv,kind,fmt,id){const f=FMTS.find(x=>x[0]===fmt);cv.width=f[2];cv.height=f[3];const c=cv.getContext("2d");c.textAlign="left";if(kind==="one")drawSingle(c,f[2],f[3],id);else drawOverview(c,f[2],f[3],kind)}
+function draw(){render($("cv"),S.kind,S.fmt,S.single);if(!$("post").dataset.edited)$("post").value=postText()}
+$("post").addEventListener("input",()=>{$("post").dataset.edited=1});
+
+/* ---------- post text ---------- */
+function postText(){
+  const line=v=>{let s=`${FLAG[v.a.cc]} ${v.a.name}: ${v.depth==null?"sneeuwhoogte onbekend":(v.est?"ca. ":"")+v.depth+" cm op de berg"}`;
+    if(v.fresh>0)s+=`, ${v.fresh} cm verse sneeuw`;if(v.next>0)s+=`, de komende week nog ${v.next} cm erbij`;if(v.lifts)s+=`, ${v.lifts} liften open`;return s};
+  let t;
+  if(S.kind==="wk"||S.kind==="mo"){const wk=S.kind==="wk",key=wk?"p7":"p30",dk=wk?"d7":"d30",l=S.sel.map(id=>vals(AREAS.find(a=>a.id===id)));const best=l.filter(v=>v[key]>0).sort((a,b)=>b[key]-a[key])[0];
+    const ln=v=>`${FLAG[v.a.cc]} ${v.a.name}: ${v[key]>0?v[key]+" cm verse sneeuw":"geen verse sneeuw"} ${wk?"afgelopen week":"de afgelopen 30 dagen"}${v.depth!=null?`, nu ${v.est?"ca. ":""}${v.depth} cm op de berg`:""}${v[dk]?` (${plus(v[dk])})`:""}`;
+    t=`❄️ Servus! ${wk?`De weekupdate van week ${weekNr()}`:`De maandupdate (${ago(30)} t/m ${ago(0)})`}\n\n${l.map(ln).join("\n")}\n`+(best?`\n🏆 Sneeuwkoning ${wk?"van de week":"van de maand"}: ${best.a.name} met ${best[key]} cm!\n`:"");}
+  else if(S.kind==="pa"){const l=S.sel.map(id=>vals(AREAS.find(a=>a.id===id))).sort((a,b)=>(b.next??-1)-(a.next??-1));
+    t=`🚨❄️ POEDERALARM! Er valt de komende week flink wat sneeuw in de Alpen:\n\n${l.map(v=>`${FLAG[v.a.cc]} ${v.a.name}: ${v.next>0?"+"+v.next+" cm verwacht":"weinig nieuwe sneeuw"}${v.depth!=null?`, nu ${v.est?"ca. ":""}${v.depth} cm op de berg`:""}`).join("\n")}\n`;}
+  else if(S.kind==="ov"){const l=S.sel.map(id=>vals(AREAS.find(a=>a.id===id)));const best=l.filter(v=>v.next>0).sort((a,b)=>b.next-a.next)[0];
+    t=`❄️ Servus wintersporters! Dit is de sneeuwupdate van ${dateStr()}\n\n${l.map(line).join("\n")}\n`+(best?`\nDe meeste nieuwe sneeuw op komst: ${best.a.name} (+${best.next} cm). ⛷️\n`:"");}
+  else{const v=vals(AREAS.find(a=>a.id===S.single));t=`❄️ Servus! Zo ligt ${v.a.name} er vandaag bij (${dateStr()})\n\n${line(v)}.\n`}
+  const cd=countdown();if(cd)t+=`\n⏳ ${cd}\n`;if(S.actie)t+=`\n📣 ${S.actie}\n`;
+  return t+`\nBinnenkort op wintersport? Laat je ski's of snowboard slijpen en waxen bij ${S.shop}, dan ben je klaar voor de piste. Pfiat di en tot in de winkel! 🏔️\n${S.site}\n\n${S.tags}`;
+}
+$("cp").addEventListener("click",async()=>{const t=$("post").value;try{await navigator.clipboard.writeText(t);status("Posttekst gekopieerd. Plak hem in Facebook of Instagram.")}catch(e){$("post").select();document.execCommand("copy");status("Posttekst gekopieerd.")}});
+$("dl").addEventListener("click",()=>{$("cv").toBlob(b=>{const a=document.createElement("a"),d=new Date();a.href=URL.createObjectURL(b);a.download=`sneeuwupdate-${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}-${S.fmt}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);status("Afbeelding opgeslagen in je Downloads.")},"image/png")});
+
+/* ---------- winkelscherm ---------- */
+let slide=0,timer=null,rtimer=null;
+function slides(){const l=[["ov"]];S.sel.forEach(id=>{l.push(["one",id]);if(camUrl(id))l.push(["cam",id])});return l}
+function drawCam(cv,id){cv.width=1920;cv.height=1080;const c=cv.getContext("2d"),W=1920,H=1080,u=1,img=cam(id),a=AREAS.find(x=>x.id===id),v=vals(a);
+  c.fillStyle="#10141c";c.fillRect(0,0,W,H);const sc=Math.max(W/img.width,H/img.height);c.drawImage(img,(W-img.width*sc)/2,(H-img.height*sc)/2,img.width*sc,img.height*sc);
+  [S.c2,"#fff",S.c2].forEach((k,i)=>{c.fillStyle=k;c.fillRect(0,i*10,W,10)});
+  const cw=760,ch=250,x=50,y=H-ch-50;c.save();c.shadowColor="rgba(0,0,0,.35)";c.shadowBlur=30;c.fillStyle=CREAM;c.fillRect(x,y,cw,ch);c.restore();
+  flag(c,x+34,y+40,60,a.cc);c.fillStyle=INK;fitT(c,a.name,78,cw-150);c.fillText(a.name,x+116,y+90);
+  c.font=F(600,30);c.fillStyle=S.c2;c.fillText("● Live webcam",x+34,y+145);c.fillStyle=SUB;c.fillText(`${CN[a.cc]} · ${dateStr()}`,x+220,y+145);
+  c.fillStyle=INK;c.font=F(800,58);c.fillText(cm(v.depth,v.est),x+34,y+215);const dw=c.measureText(cm(v.depth,v.est)).width;c.fillStyle=BLUE;c.font=F(700,40);if(v.next!=null)c.fillText(`${plus(v.next)} komende week`,x+70+dw,y+213);
+  c.fillStyle="rgba(59,35,20,.82)";c.fillRect(W-560,H-110,560,110);c.fillStyle="#fff3dc";c.font=TF(44);c.fillText(S.shop,W-530,H-50);
+  c.font=F(500,18);c.fillStyle="rgba(255,243,220,.75)";const host=(()=>{try{return new URL(camUrl(id)).hostname.replace(/^www\./,"")}catch(e){return""}})();c.fillText("Webcam: "+host,W-530,H-22)}
+function showSlide(){const l=slides();for(let t=0;t<l.length;t++){const [k,id]=l[slide%l.length];slide++;if(k==="cam"){if(cam(id)){drawCam($("scv"),id);return}continue}render($("scv"),k,"ls",id);return}}
+async function startScreen(){S.sel.forEach(id=>cam(id));$("screen").classList.add("on");slide=0;showSlide();timer=setInterval(showSlide,12000);
+  rtimer=setInterval(async()=>{const k=S.kind;S.kind="ov";await refresh(true);S.kind=k},60*60e3);
+  try{await $("screen").requestFullscreen()}catch(e){}}
+function stopScreen(){$("screen").classList.remove("on");clearInterval(timer);clearInterval(rtimer);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+$("sc").addEventListener("click",async()=>{const k=S.kind;S.kind="ov";await refresh();S.kind=k;startScreen()});
+$("scx").addEventListener("click",stopScreen);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("screen").classList.contains("on"))stopScreen()});
+document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&$("screen").classList.contains("on"))stopScreen()});
+
+renderAll();draw();loadLogo(store.get("logo",null));
+(document.fonts?Promise.all([document.fonts.load('700 40px "Oleo Script"'),document.fonts.load('800 40px "Barlow Condensed"'),document.fonts.load('600 40px "Barlow Condensed"')]).catch(()=>{}):Promise.resolve()).then(()=>draw());
+refresh();
+}
+</script>
+</body>
+</html>

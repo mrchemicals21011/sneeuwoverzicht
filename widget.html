@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sneeuwhoogtes</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Oleo+Script:wght@700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Website-widget: live sneeuwhoogtes. Insluiten met een iframe; aanpassen via INSTELLINGEN hieronder of ?gebieden=ischgl,solden */
+:root{--blue:#5e3820;--red:#d7263d;--ice:#1d8fd1;--ink:#3b2314;--muted:#8a6a52;--line:#e6d9c6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:transparent;color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif}
+.w{border-radius:14px;overflow:hidden;border:1px solid #e6d9c6;background:#fbf4e6}
+.hd{background:linear-gradient(var(--blue),#4a2a17);color:#fff;padding:16px 18px 14px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.hd h2{margin:0;font:700 30px/1.1 "Oleo Script",Georgia,serif;color:#fff3dc}
+.hd span{opacity:.8;font-size:14px}
+.rwr{height:15px;background:linear-gradient(#c8102e 0 33.3%,#fff 33.3% 66.6%,#c8102e 66.6%)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:1px;background:var(--line)}
+.c{background:#fbf4e6;padding:14px 16px}
+.c b{display:block;font:700 20px/1.1 "Barlow Condensed",sans-serif}
+.c small{color:var(--muted)}
+.n{font:800 40px/1.05 "Barlow Condensed",sans-serif;margin-top:6px;white-space:nowrap}
+.n i{font-style:normal;font-size:20px;margin-left:2px}
+.s{display:flex;gap:2px 14px;font-size:14px;color:var(--muted);flex-wrap:wrap}
+.s em{font-style:normal;font-weight:600;color:var(--ice)}
+.ft{padding:10px 16px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ft a{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="hd"><h2>Sneeuwhoogtes nu</h2><span id="upd">Laden…</span></div>
+  <div class="rwr"></div>
+  <div class="grid" id="g"></div>
+  <div class="ft"><span>≈ = schatting weermodel, de officiële cijfers kunnen afwijken</span><span>Weerdata: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a></span></div>
+</div>
+<script>
+{
+/* Betaald Open-Meteo-abonnement? Zet hier de API-sleutel tussen de aanhalingstekens. */
+const OPENMETEO_KEY="";
+const OM=OPENMETEO_KEY?"https://customer-api.open-meteo.com/v1/forecast?apikey="+encodeURIComponent(OPENMETEO_KEY)+"&":"https://api.open-meteo.com/v1/forecast?";
+/* ===== INSTELLINGEN: pas hier aan welke gebieden de website toont ===== */
+const STANDAARD=["ischgl","solden","saalbach","zillertal","valthorens","tignes","valgardena","zermatt"];
+const TITEL="Sneeuwhoogtes nu";
+/* ====================================================================== */
+const AREAS=[["ischgl","Ischgl","Oostenrijk",47.012,10.290,2872],["solden","Sölden","Oostenrijk",46.966,11.007,3340],["saalbach","Saalbach Hinterglemm","Oostenrijk",47.391,12.637,2096],["zillertal","Zillertal Arena","Oostenrijk",47.224,12.031,2500],["mayrhofen","Mayrhofen","Oostenrijk",47.167,11.865,2500],["hintertux","Hintertuxer Gletscher","Oostenrijk",47.074,11.676,3250],["obergurgl","Obergurgl-Hochgurgl","Oostenrijk",46.870,11.027,3080],["serfaus","Serfaus-Fiss-Ladis","Oostenrijk",47.039,10.606,2828],["stanton","St. Anton","Oostenrijk",47.129,10.268,2811],["kitzbuehel","Kitzbühel","Oostenrijk",47.446,12.392,2000],["kaprun","Kaprun Kitzsteinhorn","Oostenrijk",47.199,12.687,3029],["skiwelt","SkiWelt Wilder Kaiser","Oostenrijk",47.505,12.193,1957],["flachau","Flachau","Oostenrijk",47.344,13.392,2000],["schladming","Schladming","Oostenrijk",47.394,13.687,2015],["obertauern","Obertauern","Oostenrijk",47.250,13.560,2313],["stubai","Stubaier Gletscher","Oostenrijk",46.994,11.117,3210],["valthorens","Val Thorens","Frankrijk",45.297,6.580,3230],["tignes","Tignes / Val d'Isère","Frankrijk",45.468,6.906,3456],["deuxalpes","Les Deux Alpes","Frankrijk",45.007,6.123,3600],["alpedhuez","Alpe d'Huez","Frankrijk",45.092,6.070,3330],["laplagne","La Plagne","Frankrijk",45.507,6.677,3250],["lesarcs","Les Arcs","Frankrijk",45.572,6.807,3226],["avoriaz","Avoriaz","Frankrijk",46.191,6.774,2466],["chamonix","Chamonix","Frankrijk",45.924,6.870,3842],["valgardena","Val Gardena","Italië",46.558,11.757,2518],["altabadia","Alta Badia","Italië",46.560,11.880,2778],["kronplatz","Kronplatz","Italië",46.739,11.957,2275],["livigno","Livigno","Italië",46.538,10.135,2798],["campiglio","Madonna di Campiglio","Italië",46.229,10.826,2504],["cervinia","Cervinia","Italië",45.933,7.630,3480],["zermatt","Zermatt","Zwitserland",46.020,7.749,3883],["saasfee","Saas-Fee","Zwitserland",46.108,7.928,3600],["verbier","Verbier","Zwitserland",46.096,7.228,3330],["laax","Laax","Zwitserland",46.807,9.258,3018],["davos","Davos Klosters","Zwitserland",46.800,9.840,2844],["stmoritz","St. Moritz","Zwitserland",46.497,9.838,3303],["winterberg","Winterberg","Duitsland",51.195,8.533,841],["garmisch","Garmisch-Partenkirchen","Duitsland",47.440,11.060,2720],["gastein","Gastein","Oostenrijk",47.115,13.134,2686],["montafon","Silvretta Montafon","Oostenrijk",47.075,9.920,2430],["alpbach","Ski Juwel Alpbachtal","Oostenrijk",47.400,11.940,2025],["hochzillertal","Hochzillertal","Oostenrijk",47.290,11.870,2500],["zugspitzarena","Tiroler Zugspitz Arena","Oostenrijk",47.400,10.920,2100],["nassfeld","Nassfeld","Oostenrijk",46.560,13.280,2020],["grandvalira","Grandvalira","Andorra",42.540,1.730,2640],["trysil","Trysil","Noorwegen",61.310,12.260,1132],["are","Åre","Zweden",63.400,13.080,1274],["spindl","Špindlerův Mlýn","Tsjechië",50.725,15.610,1310],["kranjska","Kranjska Gora","Slovenië",46.485,13.785,1295]].map(([id,name,land,lat,lon,top])=>({id,name,land,lat,lon,top}));
+const q=new URLSearchParams(location.search);
+const ids=(q.get("gebieden")||STANDAARD.join(",")).split(",").map(s=>s.trim());
+const list=ids.map(id=>AREAS.find(a=>a.id===id)).filter(Boolean);
+const $=id=>document.getElementById(id);
+document.querySelector(".hd h2").textContent=q.get("titel")||TITEL;
+if(q.get("kleur")&&/^[0-9a-f]{6}$/i.test(q.get("kleur")))document.documentElement.style.setProperty("--blue","#"+q.get("kleur"));
+const card=(a,d)=>{const el=document.createElement("div");el.className="c";
+  const b=document.createElement("b");b.textContent=a.name;const sm=document.createElement("small");sm.textContent=a.land+" · berg "+a.top+" m";
+  const n=document.createElement("div");n.className="n";n.textContent=d&&d.depth!=null?"≈"+d.depth:"–";const i=document.createElement("i");i.textContent="cm";n.appendChild(i);
+  const s=document.createElement("div");s.className="s";s.innerHTML='<span>Vers 48 u: <em></em></span><span>Komende week: <em></em></span>';
+  const em=s.querySelectorAll("em");em[0].textContent=d?"+"+d.fresh+" cm":"–";em[1].textContent=d?"+"+d.next+" cm":"–";
+  el.append(b,sm,n,s);return el};
+async function load(){
+  if(!list.length){$("upd").textContent="Geen gebieden ingesteld";return}
+  const p=k=>list.map(a=>a[k]).join(",");
+  try{const r=await fetch(`${OM}latitude=${p("lat")}&longitude=${p("lon")}&elevation=${p("top")}&hourly=snow_depth,snowfall&past_days=2&forecast_days=7&timezone=auto`);
+    if(!r.ok)throw 0;let j=await r.json();if(!Array.isArray(j))j=[j];
+    $("g").replaceChildren(...list.map((a,k)=>{const T=j[k],now=new Date(Date.now()+T.utc_offset_seconds*1000).toISOString().slice(0,13);
+      let i=T.hourly.time.findIndex(t=>t.slice(0,13)===now);if(i<0)i=T.hourly.time.length-1;
+      let sd=null;for(let x=i;x>=0&&sd==null;x--)sd=T.hourly.snow_depth[x];sd=sd==null?null:Math.round(sd*100);if(sd>600)sd=null;
+      const sum=(f,t)=>T.hourly.snowfall.slice(Math.max(0,f),t).reduce((s,v)=>s+(v||0),0);
+      return card(a,{depth:sd,fresh:Math.round(sum(i-47,i+1)),next:Math.round(sum(i+1,T.hourly.snowfall.length))})}));
+    $("upd").textContent="Bijgewerkt "+new Date().toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"});
+  }catch(e){$("g").replaceChildren(...list.map(a=>card(a,null)));$("upd").textContent="Gegevens tijdelijk niet beschikbaar"}
+}
+load();setInterval(load,60*60e3);
+}
+</script>
+</body>
+</html>
